@@ -1,0 +1,6 @@
+[submodule "opensbi"]
+	path = opensbi
+	url = ./opensbi/
+[submodule "xv6-riscv"]
+	path = xv6-riscv
+	url = ./xv6-riscv/

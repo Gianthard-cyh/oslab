@@ -1,0 +1,57 @@
+add_rules("mode.debug", "mode.release")
+
+set_kind("standalone")
+toolchain("riscv64-unknown-elf")
+set_toolset("cc", "riscv64-unknown-elf-gcc")
+set_toolset("cxx", "riscv64-unknown-elf-g++")
+-- TODO: cannot find known tool script for as
+set_toolset("as", "riscv64-unknown-elf-gcc")
+set_toolset("strip", "riscv64-unknown-elf-strip")
+set_toolset("ld", "riscv64-unknown-elf-ld")
+set_toolset("ar", "riscv64-unknown-elf-ar")
+-- add_asflags("-nostartfiles")
+add_ldflags("-nostdlib")
+
+target("myos")
+set_kind("binary") -- myos 生成 ELF 可执行文件
+set_arch("riscv64") -- 目标架构 RISC-V 64
+set_toolchains("riscv64-unknown-elf") -- 使用 RISC-V 工具链
+add_files("myos/src/**.c", "myos/src/**.S") -- 添加源码
+add_includedirs("myos/include") -- 添加包含路径
+add_ldflags("-T myos/linker.ld", { force = true }) -- 指定链接脚本
+set_targetdir("myos/build") -- 设置输出目录
+
+target("fw_payload.bin")
+set_kind("phony") -- 伪目标
+set_default(false) -- 默认不构建
+add_deps("myos")
+
+on_build(function(target)
+	os.exec("cd opensbi && make PLATFORM=generic CROSS_COMPILE=riscv64-linux-gnu-")
+end)
+
+on_clean(function(target)
+	os.exec("make -C opensbi clean")
+	os.exec("xmake clean -P myos")
+end)
+
+target("run")
+set_kind("phony")
+set_default(false)
+add_deps("fw_payload.bin")
+on_run(function()
+	if is_mode("debug") then
+		-- 启动 QEMU 以进行调试
+		os.exec(
+			"qemu-system-riscv64 -machine virt -bios opensbi/build/platform/generic/firmware/fw_dynamic.bin -kernel myos/build/myos -serial mon:stdio -nographic -s -S"
+		)
+		print("QEMU has been started in debug mode. Connect GDB to localhost:1234.")
+
+		-- 启动 GDB 调试器并连接到 QEMU
+		os.exec("riscv64-linux-gnu-gdb myos/build/myos -ex 'target remote localhost:1234'")
+	else
+		os.exec(
+			"qemu-system-riscv64 -machine virt -bios opensbi/build/platform/generic/firmware/fw_dynamic.bin -kernel myos/build/myos -serial mon:stdio -nographic"
+		)
+	end
+end)
