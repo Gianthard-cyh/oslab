@@ -7,11 +7,11 @@
 #ifndef INCLUDE_INCLUDE_SBI_H_
 #define INCLUDE_INCLUDE_SBI_H_
 
-/*
- *  Syscall Definitions
- */
-
 #include <stdint.h>
+
+/*
+ *  Type definitions
+ */
 
 typedef long sbi_error_t;
 typedef long sbi_retval_t;

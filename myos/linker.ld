@@ -9,6 +9,13 @@ SECTIONS {
     *(.text)   /* 将所有的 .text 节链接到这个段 */
   }
 
+  .rodata : {
+    . = ALIGN(16);
+    *(.srodata .srodata.*)
+    . = ALIGN(16);
+    *(.rodata .rodata.*)
+  }
+
   /* .data 段: 数据段 */
   .data : {
     *(.data)   /* 将所有的 .data 节链接到这个段 */

@@ -1,4 +1,4 @@
-#include <sbi.h>
+#include <kernel/sbi.h>
 
 struct sbi_ret_t sbi_debug_console_write(unsigned long num_bytes,
                                          unsigned long base_addr_lo,

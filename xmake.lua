@@ -1,4 +1,5 @@
 add_rules("mode.debug", "mode.release")
+set_policy("check.auto_ignore_flags", false)
 
 set_kind("standalone")
 toolchain("riscv64-unknown-elf")
@@ -10,13 +11,25 @@ set_toolset("strip", "riscv64-unknown-elf-strip")
 set_toolset("ld", "riscv64-unknown-elf-ld")
 set_toolset("ar", "riscv64-unknown-elf-ar")
 -- add_asflags("-nostartfiles")
-add_ldflags("-nostdlib")
 
 target("myos")
 set_kind("binary") -- myos 生成 ELF 可执行文件
 set_arch("riscv64") -- 目标架构 RISC-V 64
 set_toolchains("riscv64-unknown-elf") -- 使用 RISC-V 工具链
 add_files("myos/src/**.c", "myos/src/**.S") -- 添加源码
+
+add_cflags("-mcmodel=medany", { force = true })
+add_cflags("-fno-pie", { force = true })
+add_cflags("-nostdlib", { force = true })
+add_cflags("-fno-common", "-nostdlib")
+add_cflags("-fno-builtin-strncpy", "-fno-builtin-strncmp", "-fno-builtin-strlen")
+add_cflags("-fno-builtin-memset", "-fno-builtin-memmove", "-fno-builtin-memcmp")
+add_cflags("-fno-builtin-log", "-fno-builtin-bzero", "-fno-builtin-strchr")
+add_cflags("-fno-builtin-exit", "-fno-builtin-malloc", "-fno-builtin-putc")
+add_cflags("-fno-builtin-free", "-fno-builtin-memcpy")
+add_cflags("-fno-builtin-printf", "-fno-builtin-fprintf", "-fno-builtin-vprintf")
+
+add_ldflags("-nostdlib", { force = true })
 add_includedirs("myos/include") -- 添加包含路径
 add_ldflags("-T myos/linker.ld", { force = true }) -- 指定链接脚本
 set_targetdir("myos/build") -- 设置输出目录
@@ -24,10 +37,9 @@ set_targetdir("myos/build") -- 设置输出目录
 target("fw_payload.bin")
 set_kind("phony") -- 伪目标
 set_default(false) -- 默认不构建
-add_deps("myos")
 
 on_build(function(target)
-	os.exec("cd opensbi && make PLATFORM=generic CROSS_COMPILE=riscv64-linux-gnu-")
+	os.exec("cd opensbi && make PLATFORM=generic CROSS_COMPILE=riscv64-unknown-elf-")
 end)
 
 on_clean(function(target)
