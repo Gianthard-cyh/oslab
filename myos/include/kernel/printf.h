@@ -4,4 +4,12 @@
 void printf(const char *fmt, ...);
 void panic(const char *s);
 
+#define LOG(level, fmt, ...)                                                   \
+  printf("[%s] %s:%d %s() - " fmt "\n", level, __FILE__, __LINE__, __func__,   \
+         ##__VA_ARGS__)
+
+#define LOG_INFO(fmt, ...) LOG("INFO", fmt, ##__VA_ARGS__)
+#define LOG_WARN(fmt, ...) LOG("WARN", fmt, ##__VA_ARGS__)
+#define LOG_ERROR(fmt, ...) LOG("ERROR", fmt, ##__VA_ARGS__)
+
 #endif // INCLUDE_KERNEL_PRINTF_H_
