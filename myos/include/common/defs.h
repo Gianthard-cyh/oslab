@@ -1,0 +1,6 @@
+#ifndef INCLUDE_COMMON_DEFS_H_
+#define INCLUDE_COMMON_DEFS_H_
+
+#define NULL 0
+
+#endif // INCLUDE_COMMON_DEFS_H_
