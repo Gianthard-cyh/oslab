@@ -13,4 +13,6 @@ void kinit(void *pa_start, void *pa_end);
 void *kalloc(void);
 void kfree(void *pa);
 
+void test_kalloc_and_kfree();
+
 #endif // INCLUDE_KERNEL_KALLOC_H_

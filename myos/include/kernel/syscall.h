@@ -1,3 +1,20 @@
+
+#ifndef INCLUDE_KERNEL_SYSCALL_H_
+#define INCLUDE_KERNEL_SYSCALL_H_
+
+#include "trap.h"
 #include <stdint.h>
 
-void syscall_handler(uint32_t no) {}
+enum SysCall {
+  SC_EXIT,
+  SC_OPEN,
+  SC_CLOSE,
+  SC_READ,
+  SC_WRITE,
+  SC_EXEC,
+  SC_COUNT
+};
+
+void syscall_handler(struct trapframe *tf);
+
+#endif // INCLUDE_KERNEL_SYSCALL_H_

@@ -1,19 +1,26 @@
+#include "kernel/trap.h"
+#include "kernel/syscall.h"
 #include <kernel/printf.h>
 #include <stdint.h>
 
 void strap();
 
-void syscall_handler() { panic("syscall_handler not implemented."); }
-
-void trap_handler() {
-  uint64_t scause, sepc;
+void trap_handler(struct trapframe *tf) {
+  uint64_t satp, scause, sepc, stval;
+  asm volatile("csrr %0, satp" : "=r"(satp));
   asm volatile("csrr %0, scause" : "=r"(scause));
   asm volatile("csrr %0, sepc" : "=r"(sepc));
+  asm volatile("csrr %0, stval" : "=r"(stval));
 
   if (scause == 8) {
-    syscall_handler();
+    syscall_handler(tf);
   } else {
-    panic("Unknown trap from user mode");
+    printf(COLOR_RED "Unknown trap from user mode!\n" COLOR_RESET);
+    printf(COLOR_RED "satp   = 0x%lx\n" COLOR_RESET, satp);
+    printf(COLOR_RED "scause = 0x%lx\n" COLOR_RESET, scause);
+    printf(COLOR_RED "sepc   = 0x%lx\n" COLOR_RESET, sepc);
+    printf(COLOR_RED "stval  = 0x%lx\n" COLOR_RESET, stval);
+    panic("Unhandled trap");
   }
 }
 

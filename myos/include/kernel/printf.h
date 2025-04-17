@@ -12,4 +12,9 @@ void panic(const char *s);
 #define LOG_WARN(fmt, ...) LOG("WARN", fmt, ##__VA_ARGS__)
 #define LOG_ERROR(fmt, ...) LOG("ERROR", fmt, ##__VA_ARGS__)
 
+#define COLOR_RED "\033[1;31m"
+#define COLOR_GREEN "\033[1;32m"
+#define COLOR_YELLOW "\033[1;33m"
+#define COLOR_RESET "\033[0m"
+
 #endif // INCLUDE_KERNEL_PRINTF_H_
