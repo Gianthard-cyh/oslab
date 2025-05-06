@@ -1,7 +1,9 @@
 #ifndef INCLUDE_KERNEL_TRAP_H_
 #define INCLUDE_KERNEL_TRAP_H_
 
+#include "kernel/vm.h"
 #include <stdint.h>
+
 struct trapframe {
   // uint64_t kernel_satp;   // kernel page table
   // uint64_t kernel_sp; // top of process's kernel stack
@@ -47,5 +49,7 @@ struct trapframe {
 
 void sret(struct trapframe *);
 void trapinit();
+
+#define TRAMPOLINE (MAXVA - PGSIZE)
 
 #endif // INCLUDE_KERNEL_TRAP_H_

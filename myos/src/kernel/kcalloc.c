@@ -1,7 +1,7 @@
-
 #include "common/defs.h"
 #include "kernel/kalloc.h"
 #include "kernel/printf.h"
+#include "kernel/vm.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -36,6 +36,8 @@ void *kalloc(void) {
   free_head = free_head->next;
 
   fill_deadbeef(free_page, PGSIZE);
+
+  LOG_INFO("kalloc allocated 0x%lx", free_page);
 
   return (void *)free_page;
 }

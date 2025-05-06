@@ -6,7 +6,16 @@ SECTIONS {
 
   /* .text 段: 代码段 */
   .text : {
+    PROVIDE(text_begin = .);
+    _start = .;
     *(.text)   /* 将所有的 .text 节链接到这个段 */
+    . = ALIGN(0x1000);
+    _trampoline = .;
+    *(trampsec)
+    . = ALIGN(0x1000);
+    ASSERT(. - _trampoline == 0x1000, "error: trampoline larger than one page");
+    PROVIDE(text_end = .);
+    ASSERT(text_end % 0x1000 == 0, "error: text_end not page-aligned!");
   }
 
   .rodata : {
@@ -16,28 +25,23 @@ SECTIONS {
     *(.rodata .rodata.*)
   }
 
-  /* .data 段: 数据段 */
   .data : {
-    *(.data)   /* 将所有的 .data 节链接到这个段 */
+    *(.data)
   }
 
-  /* .bss 段: 未初始化的数据段 */
   .bss : {
-    *(.bss)    /* 将所有的 .bss 节链接到这个段 */
+    *(.bss)
   }
 
-  /* 堆栈和堆的定义 */
   .stack : {
-    stack_start = .;    /* 堆栈的起始位置 */
-    . += 0x4000;        /* 堆栈大小为 16KB */
+    stack_start = .;
+    . += 0x4000;
   }
 
-  /* 堆的位置 */
   .heap : {
     heap_start = .;
-    . += 0x10000;       /* 堆大小为 64KB */
+    . += 0x10000;
   }
 
-  /* 定义入口点 */
-  _start = .;
+  PROVIDE(end = .);
 }

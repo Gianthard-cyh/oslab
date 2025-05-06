@@ -24,4 +24,7 @@ void trap_handler(struct trapframe *tf) {
   }
 }
 
-void trapinit() { asm volatile("csrw stvec, %0" : : "r"(strap)); }
+void trapinit() {
+  LOG_INFO("trap init");
+  asm volatile("csrw stvec, %0" : : "r"(TRAMPOLINE));
+}

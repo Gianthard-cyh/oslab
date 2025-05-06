@@ -1,3 +1,4 @@
+.section trampsec
 .global strap
 .global sret
 #define CONTEXT_SIZE 280
