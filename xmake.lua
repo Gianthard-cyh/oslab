@@ -34,7 +34,7 @@ add_includedirs("myos/include") -- 添加包含路径
 add_ldflags("-T myos/linker.ld", { force = true }) -- 指定链接脚本
 set_targetdir("myos/build") -- 设置输出目录
 
-target("fw_payload.bin")
+target("fw_dynamic.bin")
 set_kind("phony") -- 伪目标
 set_default(false) -- 默认不构建
 
@@ -50,7 +50,7 @@ end)
 target("run")
 set_kind("phony")
 set_default(false)
-add_deps("fw_payload.bin")
+add_deps("fw_dynamic.bin")
 on_run(function()
 	if is_mode("debug") then
 		-- 启动 QEMU 以进行调试

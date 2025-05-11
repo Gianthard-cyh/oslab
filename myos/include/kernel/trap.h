@@ -10,7 +10,6 @@ struct trapframe {
   // uint64_t kernel_trap;   // usertrap()
   // uint64_t epc; // saved user program counter
   // uint64_t kernel_hartid; // saved kernel tp
-  // uint64_t r0;
   uint64_t ra;
   uint64_t sp;
   uint64_t gp;
@@ -47,8 +46,9 @@ struct trapframe {
   uint64_t epc;
 };
 
-void sret(struct trapframe *);
+void sret(struct trapframe *, pagetable_t satp);
 void trapinit();
+void strap();
 
 #define TRAMPOLINE (MAXVA - PGSIZE)
 

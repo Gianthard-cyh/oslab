@@ -97,8 +97,7 @@ sret:
   ld x7,  48(a0)    # t2
   ld x8,  56(a0)    # s0/fp
   ld x9,  64(a0)    # s1
-  # a0 之后再恢复
-  ld x11, 80(a0)    # a1
+  # a0,a1 之后再恢复
   ld x12, 88(a0)    # a2
   ld x13, 96(a0)    # a3
   ld x14, 104(a0)   # a4
@@ -120,12 +119,14 @@ sret:
   ld x30, 232(a0)   # t5
   ld x31, 240(a0)   # t6
 
-  # 248 cause
-  # 256 status
   ld t2, 264(a0)   # sepc
+  mv t3, a1    # a1
 
+  ld a1, 80(a0)    # a1
   ld a0, 72(a0)    # a0
 
   csrw sepc, t2
+  csrw satp, t3
+  sfence.vma
 
   sret

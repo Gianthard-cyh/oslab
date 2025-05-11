@@ -9,6 +9,8 @@
 struct proc {
   int pid;
   struct trapframe *trapframe; // 保存中断前用户态寄存器
+  pagetable_t upgtbl; // 进程页表
+  char *ustack; // 用户栈
   // struct context context;      // 内核上下文（供swtch使用）
 };
 

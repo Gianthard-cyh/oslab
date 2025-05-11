@@ -2,7 +2,7 @@
 #include "kernel/kalloc.h"
 #include "kernel/printf.h"
 #include "kernel/vm.h"
-#include <stddef.h>
+#include <common/defs.h>
 #include <stdint.h>
 
 static freenode_t *free_head;

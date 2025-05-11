@@ -1,5 +1,5 @@
 #include "common/string.h"
-#include <stddef.h>
+#include <common/defs.h>
 #include <stdint.h>
 
 size_t strlen(const char *s) {

@@ -25,13 +25,14 @@ typedef uint64_t *pagetable_t;
 
 #define PTE2PPN(pte) (EXTRACT_BITS(pte, 53, 10))
 #define PA2PPN(pa) ((pa) >> PGSHIFT)
+#define PTE2PA(x) (PPN2PTE(PTE2PPN(x)))
 #define PPN2PTE(ppn) ((ppn) << 10)
 #define PGT_IDX(level, va) EXTRACT_BITS(va, level * 9 + 20, level * 9 + 12)
 
 #define SV39_LEVEL 3
 
 void kvminit();
-void kvmmap(pagetable_t kpgtbl, uint64_t va, uint64_t pa, uint64_t sz,
+void vmmap(pagetable_t kpgtbl, uint64_t va, uint64_t pa, uint64_t sz,
             int perm);
 
 #endif // INCLUDE_KERNEL_VM_H_
