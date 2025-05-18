@@ -15,38 +15,19 @@ struct proc* initproc;
 struct proc* currentproc;
 static uint8_t userstack[4096];
 
-#define SYSCALL3(n, a0, a1, a2)                          \
-({                                                       \
-    register uint64_t x0 asm("a0") = (uint64_t)(a0);     \
-    register uint64_t x1 asm("a1") = (uint64_t)(a1);     \
-    register uint64_t x2 asm("a2") = (uint64_t)(a2);     \
-    register uint64_t x7 asm("a7") = (uint64_t)(n);      \
-    asm volatile ("ecall"                                \
-                  : "+r"(x0)                             \
-                  : "r"(x1), "r"(x2), "r"(x7)            \
-                  : "memory");                           \
-    x0;                                                  \
-})
-
+uint64_t syscall3(uint64_t n, uint64_t a0, uint64_t a1, uint64_t a2) {
+  register uint64_t x0 asm("a0") = a0;
+  register uint64_t x1 asm("a1") = a1;
+  register uint64_t x2 asm("a2") = a2;
+  register uint64_t x7 asm("a7") = n;
+  asm volatile("ecall" : "+r"(x0) : "r"(x1), "r"(x2), "r"(x7) : "memory");
+  return x0;
+}
 
 void __attribute__((section(".text.proczero")))
 proczero() {
-  SYSCALL3(SC_WRITE, 0, (uint64_t)userstack, 10);
-  SYSCALL3(SC_EXIT, 0, 0, 0);
-}
-
-void mapkstacks() {
-  for (int i = 0; i < MAX_PROC; i++) {
-    kernel_stacks[i] = kalloc();
-    if (!kernel_stacks[i]) {
-      panic("Failed to allocate kernel stack");
-      return;
-    }
-    memset(kernel_stacks[i], 0, KSTACK_SIZE);
-    vmmap(kpagetable, KSTACK_TOP(i), (uint64_t)kernel_stacks[i], KSTACK_SIZE,
-          PTE_R | PTE_W);
-  }
-  __asm__ volatile("sfence.vma");
+  char s[] = "Process 0 running...";
+  syscall3(SC_WRITE, (uint64_t)NULL, (uint64_t)s, sizeof(s));
 }
 
 void procinit() {
