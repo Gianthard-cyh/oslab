@@ -77,7 +77,7 @@ void kvminit() {
 
   asm volatile("csrw satp, %0"
                :
-               : "r"((8L << 60) | ((uint64_t)kpagetable >> 12)));
+               : "r"(SATP(kpagetable)));
 
   asm volatile("sfence.vma");
 }

@@ -1,9 +1,15 @@
 #include "kernel/syscall.h"
 #include "kernel/printf.h"
 #include "kernel/trap.h"
+#include "kernel/proc.h"
+#include "kernel/vm.h"
 
 long sys_exit(long code) {
-  panic("sys_exit unimplemented");
+  myproc()->exit_code = code;
+  myproc()->state = EXITED;
+  LOG_INFO("Process %d exited with code %ld", myproc()->pid, code);
+  scheduler();
+  panic("sys_exit: scheduler returned");
   return -1;
 }
 
@@ -23,9 +29,15 @@ long sys_read(int fd, void *buf, long len) {
 }
 
 long sys_write(int fd, const void *buf, long len) {
+  if (len < 0 || len > 128) {
+    return -1;
+  }
+
+  char kbuf[len];
+  copyin(myproc()->upgtbl, kbuf, (uint64_t)buf, len);
+
   if (fd == 0) {
-    const char *str = (const char *)buf;
-    printf("%s", str);
+    printf("%s", kbuf);
     return 0;
   }
   panic("sys_write invalid fd");

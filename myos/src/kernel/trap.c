@@ -1,27 +1,33 @@
 #include "kernel/trap.h"
 #include "kernel/syscall.h"
+#include "kernel/proc.h"
+#include "kernel/trap.h"
 #include <kernel/printf.h>
 #include <stdint.h>
 
 void strap();
 
-void trap_handler(struct trapframe *tf) {
-  uint64_t satp, scause, sepc, stval;
-  asm volatile("csrr %0, satp" : "=r"(satp));
-  asm volatile("csrr %0, scause" : "=r"(scause));
-  asm volatile("csrr %0, sepc" : "=r"(sepc));
-  asm volatile("csrr %0, stval" : "=r"(stval));
+void trap_handler() {
+  uint64_t cause, status, epc, tval;
 
-  if (scause == 8) {
+  struct trapframe *tf = myproc()->trapframe;
+  cause = tf->cause;
+  status = tf->status;
+  epc = tf->epc;
+  __asm__ volatile("csrr %0, stval" : "=r"(tval));
+
+  if (cause == 8) {
     syscall_handler(tf);
+    tf->epc += 4; // syscall handler returns to next instruction
   } else {
     printf(COLOR_RED "Unknown trap from user mode!\n" COLOR_RESET);
-    printf(COLOR_RED "satp   = 0x%lx\n" COLOR_RESET, satp);
-    printf(COLOR_RED "scause = 0x%lx\n" COLOR_RESET, scause);
-    printf(COLOR_RED "sepc   = 0x%lx\n" COLOR_RESET, sepc);
-    printf(COLOR_RED "stval  = 0x%lx\n" COLOR_RESET, stval);
+    printf(COLOR_RED "scause = 0x%lx\n" COLOR_RESET, cause);
+    printf(COLOR_RED "sstatus = 0x%lx\n" COLOR_RESET, status);
+    printf(COLOR_RED "stval   = 0x%lx\n" COLOR_RESET, tval);
+    printf(COLOR_RED "sepc   = 0x%lx\n" COLOR_RESET, epc);
     panic("Unhandled trap");
   }
+  SRET(myproc());
 }
 
 void trapinit() {

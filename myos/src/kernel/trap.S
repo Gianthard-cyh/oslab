@@ -1,14 +1,15 @@
 .section trampsec
 .global strap
 .global sret
-#define CONTEXT_SIZE 280
+#define CONTEXT_SIZE 0x128
+#include "kernel/trap.h"
 
 strap:
-  # 为保存寄存器上下文分配空间
+  csrw sscratch, sp
+  li sp, TRAMPOLINE
   addi sp, sp, -CONTEXT_SIZE
 
   sd x1,   0(sp)    # ra
-  sd x2,   8(sp)    # sp
   sd x3,  16(sp)    # gp
   sd x4,  24(sp)    # tp
   sd x5,  32(sp)    # t0
@@ -39,53 +40,25 @@ strap:
   sd x30, 232(sp)   # t5
   sd x31, 240(sp)   # t6
 
-# 调用中断处理程序
-  mv a0, sp
-  jal trap_handler
-  mv sp, a0
+  csrrw t0, sscratch, 0 # 之前的sp存在sscratch中
+  sd t0, 8(sp)    # sp
 
-# 恢复所有的GPR寄存器
-  ld x1,   0(sp)    # ra
-  ld x2,   8(sp)    # sp
-  ld x3,  16(sp)    # gp
-  ld x4,  24(sp)    # tp
-  ld x5,  32(sp)    # t0
-  ld x6,  40(sp)    # t1
-  ld x7,  48(sp)    # t2
-  ld x8,  56(sp)    # s0/fp
-  ld x9,  64(sp)    # s1
-  ld x10, 72(sp)    # a0
-  ld x11, 80(sp)    # a1
-  ld x12, 88(sp)    # a2
-  ld x13, 96(sp)    # a3
-  ld x14, 104(sp)   # a4
-  ld x15, 112(sp)   # a5
-  ld x16, 120(sp)   # a6
-  ld x17, 128(sp)   # a7
-  ld x18, 136(sp)   # s2
-  ld x19, 144(sp)   # s3
-  ld x20, 152(sp)   # s4
-  ld x21, 160(sp)   # s5
-  ld x22, 168(sp)   # s6
-  ld x23, 176(sp)   # s7
-  ld x24, 184(sp)   # s8
-  ld x25, 192(sp)   # s9
-  ld x26, 200(sp)   # s10
-  ld x27, 208(sp)   # s11
-  ld x28, 216(sp)   # t3
-  ld x29, 224(sp)   # t4
-  ld x30, 232(sp)   # t5
-  ld x31, 240(sp)   # t6
+  csrrw t0, scause, 0
+  sd t0, 248(sp)
+  csrrw t0, sstatus, 0
+  sd t0, 256(sp)
+  csrrw t0, sepc, 0
+  sd t0, 264(sp)
 
-  # 248 cause
-  # 256 status
-  ld t2, 264(a0)   # sepc
+  ld t0, 272(sp)   # kernel_satp
+  ld t1, 280(sp)   # kernel_sp
+  ld t2, 288(sp)   # kernel_trap
 
-# 恢复栈指针
-  addi sp, sp, CONTEXT_SIZE
+  mv sp, t1
+  csrrw t0, satp, t0
+  sfence.vma
 
-# 中断返回
-  sret
+  jr t2
 
 sret:
   ld x1,   0(a0)    # ra

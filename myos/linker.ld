@@ -35,15 +35,5 @@ SECTIONS {
     *(.bss)
   }
 
-  .stack : {
-    stack_start = .;
-    . += 0x4000;
-  }
-
-  .heap : {
-    heap_start = .;
-    . += 0x10000;
-  }
-
   PROVIDE(end = .);
 }
