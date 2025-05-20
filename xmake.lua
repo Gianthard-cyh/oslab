@@ -1,6 +1,13 @@
 add_rules("mode.debug", "mode.release")
 set_policy("check.auto_ignore_flags", false)
 
+option("debugprint")
+    set_default(false)
+    set_description("Enable debug print")
+		set_showmenu(true)
+		add_defines("DEBUG")
+option_end()
+
 set_kind("standalone")
 toolchain("riscv64-unknown-elf")
 		set_toolset("cc", "riscv64-unknown-elf-gcc")
@@ -27,48 +34,88 @@ function base()
 		add_ldflags("-nostdlib", { force = true })
 end
 
-for _, filepath in ipairs(os.files("user/*.c")) do
+local app_targets = {}
+for _, filepath in ipairs(os.files("myos/src/user/**.c")) do
     local filename = path.basename(filepath)
+		table.insert(app_targets, filename)
 
     target(filename)
 				base()
 				add_includedirs("myos/include")
         add_files(filepath)
-				set_ldflags("-T myos/src/user/linker.ld", { force = true })
+				add_ldflags("-T myos/src/user/linker.ld", { force = true })
         set_filename(filename .. ".o")
-        set_targetdir("build")
+        set_targetdir("myos/build/user")
 end
+
+target("applist.S")
+    set_kind("phony")
+		add_deps(app_targets)
+    on_build(function (target)
+        local app_dir = path.join(os.projectdir(), "myos/build/user/")
+        local output_file = path.join(os.projectdir(), "myos/build/applist.S")
+
+        local bins = os.files(path.join(app_dir, "*.o"))
+        table.sort(bins)
+
+        local asm = {}
+        table.insert(asm, ".section .data")
+        table.insert(asm, ".align 3")
+        table.insert(asm, ".global app_meta_")
+        table.insert(asm, "app_meta_:")
+        table.insert(asm, string.format("    .quad %d", #bins))
+        for i = 1, #bins do
+            table.insert(asm, string.format("    .quad app_%d_start", i - 1))
+						table.insert(asm, string.format("    .quad app_%d_end", i - 1))
+        end
+
+        for i, bin in ipairs(bins) do
+            local base = string.format("app_%d", i - 1)
+            local rel_path = path.relative(bin, os.projectdir())
+            table.insert(asm, "")
+            table.insert(asm, ".section .data")
+            table.insert(asm, string.format(".global %s_start", base))
+            table.insert(asm, string.format(".global %s_end", base))
+            table.insert(asm, string.format("%s_start:", base))
+            table.insert(asm, string.format('    .incbin "%s"', rel_path))
+            table.insert(asm, string.format("%s_end:", base))
+        end
+
+        io.writefile(output_file, table.concat(asm, "\n"))
+        cprint("${green}✔ 生成 applist.S 成功，共有 %d 个 apps", #bins)
+    end)
+
 
 target("kernel")
 		base()
+		add_deps("applist.S") -- 依赖 applist.S
+		add_deps("fw_dynamic.bin")
 		add_includedirs("myos/include") -- 添加包含路径
 		add_ldflags("-T myos/src/kernel/linker.ld", { force = true }) -- 指定链接脚本
 		set_targetdir("myos/build/kernel") -- 设置输出目录
 
-		add_files("myos/src/kernel/**.c", "myos/src/kernel/**.S", "myos/src/common/**.c") -- 添加源码
+		add_files("myos/src/kernel/**.c", "myos/src/kernel/**.S", "myos/src/common/**.c", "myos/build/applist.S") -- 添加源码
 
 target("fw_dynamic.bin")
 		set_kind("phony") -- 伪目标
 		set_default(false) -- 默认不构建
 
 		on_build(function(target)
-			os.exec("cd opensbi && make PLATFORM=generic CROSS_COMPILE=riscv64-unknown-elf-")
+			os.exec("/usr/bin/make -C opensbi PLATFORM=generic CROSS_COMPILE=riscv64-linux-gnu- -j$(nproc)")
 		end)
 
 		on_clean(function(target)
-			os.exec("make -C opensbi clean")
-			os.exec("xmake clean -P myos")
+			os.exec("/usr/bin/make -C opensbi clean")
 		end)
 
 target("run")
 		set_kind("phony")
 		set_default(false)
-		add_deps("fw_dynamic.bin")
 		on_run(function()
 			if is_mode("debug") then
 				-- 启动 QEMU 以进行调试
 				os.exec(
-					"qemu-system-riscv64 -machine virt -bios opensbi/build/platform/generic/firmware/fw_dynamic.bin -kernel myos/build/myos -serial mon:stdio -nographic -s -S"
+					"qemu-system-riscv64 -machine virt -bios opensbi/build/platform/generic/firmware/fw_dynamic.bin -kernel myos/build/kernel/kernel -serial mon:stdio -nographic -s -S"
 				)
 				print("QEMU has been started in debug mode. Connect GDB to localhost:1234.")
 
@@ -76,7 +123,7 @@ target("run")
 				os.exec("riscv64-linux-gnu-gdb myos/build/myos -ex 'target remote localhost:1234'")
 			else
 				os.exec(
-					"qemu-system-riscv64 -machine virt -bios opensbi/build/platform/generic/firmware/fw_dynamic.bin -kernel myos/build/myos -serial mon:stdio -nographic"
+					"qemu-system-riscv64 -machine virt -bios opensbi/build/platform/generic/firmware/fw_dynamic.bin -kernel myos/build/kernel/kernel -serial mon:stdio -nographic"
 				)
 			end
 		end)

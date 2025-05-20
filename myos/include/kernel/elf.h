@@ -64,6 +64,12 @@ typedef struct {
     uint64_t p_align;  // Segment alignment
 } Elf64_Phdr;
 
+enum PH_PERM {
+    PH_PERM_R = 0x4, // Read
+    PH_PERM_W = 0x2, // Write
+    PH_PERM_X = 0x1, // Execute
+};
+
 // Function declarations
 int load_elf(const void *elf_data,pagetable_t pagetbl);
 

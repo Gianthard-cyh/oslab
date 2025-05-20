@@ -3,6 +3,8 @@
 #include "kernel/trap.h"
 #include "kernel/proc.h"
 #include "kernel/vm.h"
+#include "kernel/apps.h"
+#include "common/defs.h"
 
 long sys_exit(long code) {
   myproc()->exit_code = code;
@@ -44,10 +46,18 @@ long sys_write(int fd, const void *buf, long len) {
   return -1;
 }
 
-long sys_exec(const char *path, char *const argv[]) {
-  panic("sys_exec unimplemented");
+// long sys_exec(const char *path, char *const argv[]) {
+//   panic("sys_exec unimplemented");
+//   return -1;
+// }
+
+// sys_exec implementation for applist
+long sys_exec(const int app_id, char *const argv[]) {
+  printf(COLOR_YELLOW "[sctrace][pid:%d][sys_exec] app_id = %d\n" COLOR_RESET, myproc()->pid, app_id);
+  exec(app_id);
   return -1;
 }
+
 
 void syscall_handler(struct trapframe *tf) {
   switch (tf->a7) {
@@ -67,7 +77,8 @@ void syscall_handler(struct trapframe *tf) {
     tf->a0 = sys_write((int)tf->a0, (const void *)tf->a1, tf->a2);
     break;
   case SC_EXEC:
-    tf->a0 = sys_exec((const char *)tf->a0, (char *const *)tf->a1);
+    // tf->a0 = sys_exec((const char *)tf->a0, (char *const *)tf->a1);
+    tf->a0 = sys_exec((int)tf->a0, (char *const *)tf->a1);
     break;
   default:
     panic("unknown syscall");

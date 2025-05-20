@@ -37,7 +37,7 @@ void *kalloc(void) {
 
   fill_deadbeef(free_page, PGSIZE);
 
-  LOG_INFO("kalloc allocated 0x%lx", free_page);
+  LOG_DEBUG("kalloc allocated 0x%lx", free_page);
 
   return (void *)free_page;
 }

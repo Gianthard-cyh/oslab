@@ -7,8 +7,8 @@ SECTIONS {
   /* .text 段: 代码段 */
   .text : {
     PROVIDE(text_begin = .);
-    _start = .;
-    *(.text)   /* 将所有的 .text 节链接到这个段 */
+    *(.text._start)
+    *(.text)
     . = ALIGN(0x1000);
     *(.text.proczero)
     . = ALIGN(0x1000);

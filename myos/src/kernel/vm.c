@@ -38,7 +38,7 @@ pte_t *walk(pagetable_t pagetable, uint64_t va, int alloc) {
 }
 
 void vmmap(pagetable_t pgtbl, uint64_t va, uint64_t pa, uint64_t sz, int perm) {
-  LOG_INFO("vmmap: va=0x%lx pa=0x%lx sz=0x%lx perm=0x%x", va, pa, sz, perm);
+  LOG_DEBUG("vmmap: va=0x%lx pa=0x%lx sz=0x%lx perm=0x%x", va, pa, sz, perm);
 
   int pages = PGROUNDUP(sz) / PGSIZE;
   if ((va % PGSIZE) != 0)

@@ -8,5 +8,15 @@
  *   Definitions
  */
 
+enum SysCall {
+  SC_EXIT,
+  SC_OPEN,
+  SC_CLOSE,
+  SC_READ,
+  SC_WRITE,
+  SC_EXEC,
+  SC_COUNT
+};
+
 // int syscall(const int call_num);
 // int puts(const char *str);

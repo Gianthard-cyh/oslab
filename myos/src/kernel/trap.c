@@ -17,8 +17,8 @@ void trap_handler() {
   __asm__ volatile("csrr %0, stval" : "=r"(tval));
 
   if (cause == 8) {
+    tf->epc += 4;
     syscall_handler(tf);
-    tf->epc += 4; // syscall handler returns to next instruction
   } else {
     printf(COLOR_RED "Unknown trap from user mode!\n" COLOR_RESET);
     printf(COLOR_RED "scause = 0x%lx\n" COLOR_RESET, cause);

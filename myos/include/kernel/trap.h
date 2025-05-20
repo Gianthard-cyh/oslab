@@ -9,6 +9,7 @@
 #ifndef __ASSEMBLER__ // 汇编代码中不需要定义
 
 #include <stdint.h>
+#define SRETADDR (TRAMPOLINE + (uint64_t)sret - (uint64_t)strap)
 #define SRET(p) do { \
   ((void (*)(struct trapframe*, void*))(void*)TRAMPOLINE + (uint64_t)sret - (uint64_t)strap)  \
   (p->trapframe, (void *)((8L << 60) | ((uint64_t)p->upgtbl >> 12)));  \

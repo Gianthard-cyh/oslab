@@ -10,9 +10,11 @@
 #define KSTACK_SIZE (PGSIZE)
 #define KSTACK_BOTTOM(i) (TRAMPOLINE - (i) * (PGSIZE + NUMGUARDPG * PGSIZE))
 #define KSTACK_TOP(i) (KSTACK_BOTTOM(i) - KSTACK_SIZE)
+#define USERBASE 0x1000
 
 enum procstate {
-  UNUSED,
+  EMPTY,
+  NEW,
   READY,
   RUNNING,
   WAITING,
@@ -20,14 +22,31 @@ enum procstate {
   PROCSTATE_NUM
 };
 
+struct kcontext {
+    uint64_t ra;   // return address (x1)
+    uint64_t sp;   // stack pointer (x2)
+    uint64_t s0;
+    uint64_t s1;  
+    uint64_t s2;  
+    uint64_t s3;
+    uint64_t s4;
+    uint64_t s5;
+    uint64_t s6;
+    uint64_t s7;
+    uint64_t s8;
+    uint64_t s9;
+    uint64_t s10;
+    uint64_t s11;
+};
+
 struct proc {
   int pid;
   enum procstate state;
   struct trapframe *trapframe; // 保存中断前用户态寄存器
+  struct kcontext kcontext; // 内核上下文
   uint64_t exit_code; // 退出代码
   pagetable_t upgtbl; // 进程页表
   char *ustack; // 用户栈
-  // struct context context;      // 内核上下文（供swtch使用）
 };
 
 void procinit();
@@ -37,5 +56,9 @@ struct proc* myproc();
 int copyout(pagetable_t pagetable, char *dst, uint64_t srcva, uint64_t len);
 int copyin(pagetable_t pagetable, char *dst, uint64_t srcva, uint64_t len);
 void copyinstr(pagetable_t pagetable, char *dst, uint64_t srcva, uint64_t max);
+
+void exec(int app_id);
+void ctxswitch(struct kcontext *oldctx, struct kcontext *newctx);
+void retmyproc();
 
 #endif // INCLUDE_KERNEL_PROC_H_

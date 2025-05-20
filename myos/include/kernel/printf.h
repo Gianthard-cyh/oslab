@@ -8,6 +8,12 @@ void panic(const char *s);
   printf("[%s] %s:%d %s() - " fmt "\n", level, __FILE__, __LINE__, __func__,   \
          ##__VA_ARGS__)
 
+#ifdef DEBUG
+  #define LOG_DEBUG(fmt, ...) LOG("DEBUG", fmt, ##__VA_ARGS__)
+#else
+  #define LOG_DEBUG(fmt, ...)
+#endif
+
 #define LOG_INFO(fmt, ...) LOG("INFO", fmt, ##__VA_ARGS__)
 #define LOG_WARN(fmt, ...) LOG("WARN", fmt, ##__VA_ARGS__)
 #define LOG_ERROR(fmt, ...) LOG("ERROR", fmt, ##__VA_ARGS__)
