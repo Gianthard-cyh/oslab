@@ -62,10 +62,10 @@ void mapkstacks() {
   __asm__ volatile("sfence.vma");
 }
 
-void exec(int app_id){
+int exec(int app_id){
   if (app_id < 0 || app_id >= app_meta_.num) {
     printf("Invalid app ID: %d\n", app_id);
-    return;
+    return -1;
   }
 
   app_info_t *app = &app_meta_.apps[app_id];
@@ -73,7 +73,7 @@ void exec(int app_id){
   struct proc *p = allocproc();
   if (!p) {
     panic("Failed to allocate process");
-    return;
+    return -1;
   }
 
   uint64_t app_size = app_meta_.apps[app_id].end - app_meta_.apps[app_id].start;
@@ -85,7 +85,8 @@ void exec(int app_id){
   p->trapframe = (struct trapframe *)KSTACK_BOTTOM(p->pid) - 1;
   struct trapframe *tf = p->trapframe;
   tf->epc = (uint64_t)USERBASE;
-  tf->sp = (uint64_t)USERBASE + PGSIZE;
+  tf->sp = (uint64_t)app_stack + PGSIZE;
+  tf->status = 1 << 5;
   tf->kernel_satp = SATP(kpagetable);
   tf->kernel_sp = KSTACK_BOTTOM(0)-sizeof(struct trapframe);
   tf->kernel_traphandler = (uint64_t)trap_handler;
@@ -98,37 +99,15 @@ void exec(int app_id){
 
   if(!p->upgtbl) {
     panic("Failed to allocate memory for user proc's page table");
-    return;
+    return -1;
   }
   if(!p->ustack) {
     panic("Failed to allocate memory for user proc's user stack");
-    return;
+    return -1;
   }
   memset(p->upgtbl, 0, PGSIZE);
   memset(p->ustack, 0, PGSIZE);
 
-  // for (uint64_t i = 0; i < app_pages; i++) {
-  //   uint64_t copy_size;
-  //   if (i == app_pages - 1) {
-  //     copy_size = app_size - i * PGSIZE;
-  //   } else {
-  //     copy_size = PGSIZE;
-  //   }
-    
-  //   void* page_mem = kalloc();
-  //   if (!page_mem) {
-  //     panic("Failed to allocate memory for application code page");
-  //     return;
-  //   }
-    
-  //   void* src_addr = (void*)((uint64_t)app_meta_.apps[app_id].start + i * PGSIZE);
-
-  //   memset((char*)page_mem + (PGSIZE - copy_size), 0, PGSIZE);
-  //   memcpy(page_mem, src_addr, copy_size);
-    
-  //   uint64_t va = USERBASE + i * PGSIZE;
-  //   vmmap(p->upgtbl, va, (uint64_t)page_mem, PGSIZE, PTE_R | PTE_X | PTE_U);
-  // }
   load_elf(app_meta_.apps[app_id].start, p->upgtbl);
   
   vmmap(p->upgtbl, app_stack, (uint64_t)p->ustack, PGSIZE,
@@ -136,11 +115,20 @@ void exec(int app_id){
   vmmap(p->upgtbl, TRAMPOLINE, (uint64_t)strap, PGSIZE, PTE_R | PTE_X);
   vmmap(p->upgtbl, TRAMPOLINE-PGSIZE, (uint64_t)kernel_stacks[p->pid], PGSIZE,
         PTE_R | PTE_W);
+        
+  p->parent = myproc();
+  for(int i = 0; i < MAX_CHILD_PROC; i++){
+    if(myproc()->children[i] == NULL){
+      myproc()->children[i] = p;
+      break;
+    }
+  }
   
   p->state = READY;
 
   scheduler();
-  panic("exec: scheduler returned");
+
+  return p->pid;
 }
 
 void procinit() {
@@ -157,6 +145,7 @@ void procinit() {
   struct trapframe* tf = (struct trapframe*)KSTACK_BOTTOM(0) - 1;
   tf->epc = (uint64_t)0x1000;
   tf->sp = (uint64_t)0x2000 + PGSIZE;
+  tf->status = 1 << 5;
   tf->kernel_satp = SATP(kpagetable);
   tf->kernel_sp = KSTACK_BOTTOM(0)-sizeof(struct trapframe);
   tf->kernel_traphandler = (uint64_t)trap_handler;
@@ -211,12 +200,27 @@ void switchto(struct proc *p) {
 }
 
 void scheduler() { 
-  for(int i = 0; i < MAX_PROC; i++) {
-    if (proc[i].state == READY || proc[i].state == RUNNING) {
-      switchto(&proc[i]);
+  static int last_pid = -1; // 记录上次调度的进程ID
+  int start_pid;
+  
+  // 从上次调度的下一个进程开始查找
+  if (last_pid == -1) {
+    start_pid = 0;  // 第一次调度时从0开始
+  } else {
+    start_pid = (last_pid + 1) % MAX_PROC;  // 下一个进程ID
+  }
+  
+  int pid = start_pid;
+  do {
+    if (proc[pid].state == READY || proc[pid].state == RUNNING) {
+      last_pid = pid;  // 更新last_pid为当前调度的进程
+      LOG_DEBUG("Switching to process %d", pid);
+      switchto(&proc[pid]);
       return;
     }
-  }
+    pid = (pid + 1) % MAX_PROC;  // 循环查找下一个进程
+  } while (pid != start_pid);  // 直到搜索了一整圈
+  
   panic("No process to schedule");
 }
 

@@ -92,13 +92,17 @@ sret:
   ld x30, 232(a0)   # t5
   ld x31, 240(a0)   # t6
 
+  ld t2, 248(a0)   # scause
+  csrw scause, t2
+  ld t2, 256(a0)   # sstatus
+  csrw sstatus, t2
   ld t2, 264(a0)   # sepc
+  csrw sepc, t2
   mv t3, a1    # a1
 
   ld a1, 80(a0)    # a1
   ld a0, 72(a0)    # a0
 
-  csrw sepc, t2
   csrw satp, t3
   sfence.vma
 

@@ -6,6 +6,7 @@
 #include "kernel/vm.h"
 
 #define MAX_PROC 128
+#define MAX_CHILD_PROC 16
 #define NUMGUARDPG 1
 #define KSTACK_SIZE (PGSIZE)
 #define KSTACK_BOTTOM(i) (TRAMPOLINE - (i) * (PGSIZE + NUMGUARDPG * PGSIZE))
@@ -42,12 +43,16 @@ struct kcontext {
 struct proc {
   int pid;
   enum procstate state;
-  struct trapframe *trapframe; // 保存中断前用户态寄存器
-  struct kcontext kcontext; // 内核上下文
-  uint64_t exit_code; // 退出代码
-  pagetable_t upgtbl; // 进程页表
-  char *ustack; // 用户栈
+  struct trapframe *trapframe;            // 保存中断前用户态寄存器
+  struct kcontext kcontext;               // 内核上下文
+  uint64_t exit_code;                     // 退出代码
+  pagetable_t upgtbl;                     // 进程页表
+  char *ustack;                           // 用户栈
+  struct proc *parent;                    // 父进程
+  struct proc *children[MAX_CHILD_PROC];  // 子进程
 };
+
+extern struct proc proc[MAX_PROC];
 
 void procinit();
 void scheduler();
@@ -57,7 +62,7 @@ int copyout(pagetable_t pagetable, char *dst, uint64_t srcva, uint64_t len);
 int copyin(pagetable_t pagetable, char *dst, uint64_t srcva, uint64_t len);
 void copyinstr(pagetable_t pagetable, char *dst, uint64_t srcva, uint64_t max);
 
-void exec(int app_id);
+int exec(int app_id);
 void ctxswitch(struct kcontext *oldctx, struct kcontext *newctx);
 void retmyproc();
 

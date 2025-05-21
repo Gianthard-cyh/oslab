@@ -1,5 +1,9 @@
 #include <kernel/sbi.h>
 
+struct sbi_ret_t sbi_set_timer(uint64_t stime_value) {
+  return sbi_call(SBI_EID_TIME, SBI_FID_TIME_SET_TIMER, stime_value, 0, 0);
+}
+
 struct sbi_ret_t sbi_debug_console_write(unsigned long num_bytes,
                                          unsigned long base_addr_lo,
                                          unsigned long base_addr_hi) {

@@ -65,6 +65,10 @@ void trapinit();
 void strap();
 void trap_handler();
 
+void intr_on();
+void intr_off();
+int intr_get();
+
 #endif // __ASSEMBLER__
 
 #endif // INCLUDE_KERNEL_TRAP_H_

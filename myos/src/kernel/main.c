@@ -3,17 +3,20 @@
 #include "kernel/proc.h"
 #include "kernel/trap.h"
 #include "kernel/vm.h"
+#include "kernel/timer.h"
 
 extern char hello_str[];
 extern char end[];
 
 int main() {
+  intr_off();
   printf("%s", hello_str);
   trapinit();
   kinit((void *)PGROUNDUP((uint64_t)end), (void *)PHYSTOP);
   // test_kalloc_and_kfree();
   kvminit();
   procinit();
+  timerinit();
   scheduler();
   panic("core panic");
   while (1)

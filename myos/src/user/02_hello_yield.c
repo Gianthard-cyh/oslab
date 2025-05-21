@@ -14,12 +14,19 @@
     x0;                                                  \
 })
 
-char hello[] = "Hello, world!\n";
+char hello[] = "Hello, world! from proc _\n";
 
 void _start() {
-  while(1) {
-    SYSCALL3(SC_WRITE, 0, (uint64_t)hello, sizeof(hello));
+  int pid;
+  pid = SYSCALL3(SC_GETPID, 0, 0, 0);
+  if(pid < 3){
+    SYSCALL3(SC_EXEC, 1, 0, 0);
   }
-  SYSCALL3(SC_EXEC, 0, 0, 0);
+  for(int i = 0; i < 20; i++){
+    for(int j = 0; j < 10000000; j++);
+    hello[sizeof(hello) - 3] = '0' + (pid % 10);
+    SYSCALL3(SC_WRITE, 0, (uint64_t)hello, sizeof(hello));
+    SYSCALL3(SC_YIELD, 0, 0, 0);
+  }
   SYSCALL3(SC_EXIT, 0, 0, 0);
 }

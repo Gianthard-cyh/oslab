@@ -38,12 +38,15 @@ struct sbi_ret_t {
  *  Extension ID definitions
  */
 typedef uint32_t sbi_eid_t;
+#define SBI_EID_TIME 0x54494D45 // Timer Extension
 #define SBI_EID_DBCN 0x4442434E // Debug Console Extension
 
 /*
  *  Function ID definitions
  */
 typedef uint32_t sbi_fid_t;
+#define SBI_FID_TIME_SET_TIMER 0
+
 #define SBI_FID_DBCN_CONSOLE_WRITE 0
 #define SBI_FID_DBCN_CONSOLE_READ 1
 #define SBI_FID_DBCN_CONSOLE_WRITE_BYTE 2
@@ -63,6 +66,8 @@ static inline struct sbi_ret_t sbi_call(int eid, int fid, uint64_t arg0,
 
   return (struct sbi_ret_t){.error = a0, .value = a0};
 }
+
+struct sbi_ret_t sbi_set_timer(uint64_t stime_value);
 
 struct sbi_ret_t sbi_debug_console_write(unsigned long num_bytes,
                                          unsigned long base_addr_lo,

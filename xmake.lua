@@ -5,7 +5,7 @@ option("debugprint")
     set_default(false)
     set_description("Enable debug print")
 		set_showmenu(true)
-		add_defines("DEBUG")
+		add_defines("DEBUG_PRINT")
 option_end()
 
 set_kind("standalone")

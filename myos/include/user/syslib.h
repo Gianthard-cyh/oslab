@@ -15,6 +15,10 @@ enum SysCall {
   SC_READ,
   SC_WRITE,
   SC_EXEC,
+  SC_YIELD,
+  SC_FORK,
+  SC_WAIT,
+  SC_GETPID,
   SC_COUNT
 };
 
