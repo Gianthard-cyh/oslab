@@ -8,6 +8,7 @@
 typedef struct {
   void *start;
   void *end;
+  char *name;
 } app_info_t;
 
 typedef struct{

@@ -4,6 +4,7 @@
 #include "kernel/trap.h"
 #include "kernel/vm.h"
 #include "kernel/timer.h"
+#include "kernel/ramfs.h"
 
 extern char hello_str[];
 extern char end[];
@@ -15,6 +16,7 @@ int main() {
   kinit((void *)PGROUNDUP((uint64_t)end), (void *)PHYSTOP);
   // test_kalloc_and_kfree();
   kvminit();
+  ramfs_init();
   procinit();
   timerinit();
   scheduler();

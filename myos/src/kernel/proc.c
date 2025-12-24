@@ -1,43 +1,39 @@
 #include "kernel/proc.h"
 #include "common/defs.h"
-#include "kernel/printf.h"
-#include "kernel/syscall.h"
-#include "kernel/trap.h"
-#include "kernel/kalloc.h"
 #include "common/string.h"
 #include "kernel/apps.h"
 #include "kernel/elf.h"
+#include "kernel/kalloc.h"
+#include "kernel/printf.h"
+#include "kernel/syscall.h"
+#include "kernel/trap.h"
 #include "stdint.h"
 #include <stdint.h>
 
 struct proc proc[MAX_PROC];
-void* kernel_stacks[MAX_PROC];
+void *kernel_stacks[MAX_PROC];
 
-struct proc* initproc;
-struct proc* currentproc;
+struct proc *initproc;
+struct proc *currentproc;
 static uint8_t userstack[4096];
 
-#define SYSCALL3(n, a0, a1, a2)                          \
-({                                                       \
-    register uint64_t x0 asm("a0") = (uint64_t)(a0);     \
-    register uint64_t x1 asm("a1") = (uint64_t)(a1);     \
-    register uint64_t x2 asm("a2") = (uint64_t)(a2);     \
-    register uint64_t x7 asm("a7") = (uint64_t)(n);      \
-    asm volatile ("ecall"                                \
-                  : "+r"(x0)                             \
-                  : "r"(x1), "r"(x2), "r"(x7)            \
-                  : "memory");                           \
-    x0;                                                  \
-})
+#define SYSCALL3(n, a0, a1, a2)                                                \
+  ({                                                                           \
+    register uint64_t x0 asm("a0") = (uint64_t)(a0);                           \
+    register uint64_t x1 asm("a1") = (uint64_t)(a1);                           \
+    register uint64_t x2 asm("a2") = (uint64_t)(a2);                           \
+    register uint64_t x7 asm("a7") = (uint64_t)(n);                            \
+    asm volatile("ecall" : "+r"(x0) : "r"(x1), "r"(x2), "r"(x7) : "memory");   \
+    x0;                                                                        \
+  })
 
-__attribute__((section(".text.proczero")))
-void proczero() {
+__attribute__((section(".text.proczero"))) void proczero() {
   SYSCALL3(SC_WRITE, 0, (uint64_t)0x2000, 10);
   SYSCALL3(SC_EXEC, 0, 0, 0);
   SYSCALL3(SC_EXIT, 0, 0, 0);
 }
 
-struct proc* allocproc() {
+struct proc *allocproc() {
   for (int i = 0; i < MAX_PROC; i++) {
     if (proc[i].state == EMPTY) {
       proc[i].state = NEW;
@@ -62,14 +58,15 @@ void mapkstacks() {
   __asm__ volatile("sfence.vma");
 }
 
-int exec(int app_id){
+int exec(int app_id) {
   if (app_id < 0 || app_id >= app_meta_.num) {
     printf("Invalid app ID: %d\n", app_id);
     return -1;
   }
 
   app_info_t *app = &app_meta_.apps[app_id];
-  printf("Executing app %d: start: %p, end: %p\n", app_id, app->start, app->end);
+  printf("Executing app %d: start: %p, end: %p\n", app_id, app->start,
+         app->end);
   struct proc *p = allocproc();
   if (!p) {
     panic("Failed to allocate process");
@@ -88,20 +85,20 @@ int exec(int app_id){
   tf->sp = (uint64_t)app_stack + PGSIZE;
   tf->status = 1 << 5;
   tf->kernel_satp = SATP(kpagetable);
-  tf->kernel_sp = KSTACK_BOTTOM(0)-sizeof(struct trapframe);
+  tf->kernel_sp = KSTACK_BOTTOM(0) - sizeof(struct trapframe);
   tf->kernel_traphandler = (uint64_t)trap_handler;
-  
+
   p->upgtbl = kalloc();
   p->ustack = kalloc();
 
   p->kcontext.sp = KSTACK_BOTTOM(p->pid) - sizeof(struct trapframe);
   p->kcontext.ra = (uint64_t)retmyproc;
 
-  if(!p->upgtbl) {
+  if (!p->upgtbl) {
     panic("Failed to allocate memory for user proc's page table");
     return -1;
   }
-  if(!p->ustack) {
+  if (!p->ustack) {
     panic("Failed to allocate memory for user proc's user stack");
     return -1;
   }
@@ -109,21 +106,21 @@ int exec(int app_id){
   memset(p->ustack, 0, PGSIZE);
 
   load_elf(app_meta_.apps[app_id].start, p->upgtbl);
-  
+
   vmmap(p->upgtbl, app_stack, (uint64_t)p->ustack, PGSIZE,
         PTE_R | PTE_W | PTE_U);
   vmmap(p->upgtbl, TRAMPOLINE, (uint64_t)strap, PGSIZE, PTE_R | PTE_X);
-  vmmap(p->upgtbl, TRAMPOLINE-PGSIZE, (uint64_t)kernel_stacks[p->pid], PGSIZE,
+  vmmap(p->upgtbl, TRAMPOLINE - PGSIZE, (uint64_t)kernel_stacks[p->pid], PGSIZE,
         PTE_R | PTE_W);
-        
+
   p->parent = myproc();
-  for(int i = 0; i < MAX_CHILD_PROC; i++){
-    if(myproc()->children[i] == NULL){
+  for (int i = 0; i < MAX_CHILD_PROC; i++) {
+    if (myproc()->children[i] == NULL) {
       myproc()->children[i] = p;
       break;
     }
   }
-  
+
   p->state = READY;
 
   scheduler();
@@ -135,19 +132,19 @@ void procinit() {
   LOG_INFO("Process initializing...");
   printf("\033[32m%d app(s) found:\033[0m\n", app_meta_.num);
   for (int i = 0; i < app_meta_.num; i++) {
-    printf("\033[32mApp %d: start: %p, end: %p\033[0m\n", i, app_meta_.apps[i].start,
-           app_meta_.apps[i].end);
+    printf("\033[32mApp %d: start: %p, end: %p\033[0m\n", i,
+           app_meta_.apps[i].start, app_meta_.apps[i].end);
   }
   mapkstacks();
-  
-  initproc=&proc[0];
 
-  struct trapframe* tf = (struct trapframe*)KSTACK_BOTTOM(0) - 1;
+  initproc = &proc[0];
+
+  struct trapframe *tf = (struct trapframe *)KSTACK_BOTTOM(0) - 1;
   tf->epc = (uint64_t)0x1000;
   tf->sp = (uint64_t)0x2000 + PGSIZE;
   tf->status = 1 << 5;
   tf->kernel_satp = SATP(kpagetable);
-  tf->kernel_sp = KSTACK_BOTTOM(0)-sizeof(struct trapframe);
+  tf->kernel_sp = KSTACK_BOTTOM(0) - sizeof(struct trapframe);
   tf->kernel_traphandler = (uint64_t)trap_handler;
 
   initproc->pid = 0;
@@ -159,11 +156,11 @@ void procinit() {
   initproc->kcontext.sp = KSTACK_BOTTOM(0) - sizeof(struct trapframe);
   initproc->kcontext.ra = (uint64_t)retmyproc;
 
-  if(!initproc->upgtbl) {
+  if (!initproc->upgtbl) {
     panic("Failed to allocate memory for initproc's page table");
     return;
   }
-  if(!initproc->ustack) {
+  if (!initproc->ustack) {
     panic("Failed to allocate memory for initproc's user stack");
     return;
   }
@@ -172,59 +169,60 @@ void procinit() {
   memset(initproc->ustack, 0, PGSIZE);
 
   char hellostr[] = "helloproc0";
-  memcpy((void*)initproc->ustack, hellostr, sizeof(hellostr));
+  memcpy((void *)initproc->ustack, hellostr, sizeof(hellostr));
 
-  vmmap(initproc->upgtbl, 0x1000, (uint64_t)proczero, PGSIZE, PTE_R | PTE_X | PTE_U);
+  vmmap(initproc->upgtbl, 0x1000, (uint64_t)proczero, PGSIZE,
+        PTE_R | PTE_X | PTE_U);
   vmmap(initproc->upgtbl, 0x2000, (uint64_t)initproc->ustack, PGSIZE,
         PTE_R | PTE_W | PTE_U);
   vmmap(initproc->upgtbl, TRAMPOLINE, (uint64_t)strap, PGSIZE, PTE_R | PTE_X);
-  vmmap(initproc->upgtbl, TRAMPOLINE-PGSIZE, (uint64_t)kernel_stacks[0], PGSIZE,
-        PTE_R | PTE_W);
-  
+  vmmap(initproc->upgtbl, TRAMPOLINE - PGSIZE, (uint64_t)kernel_stacks[0],
+        PGSIZE, PTE_R | PTE_W);
+
   currentproc = initproc;
 }
 
-void retmyproc(){
+void retmyproc() {
   struct proc *p = myproc();
   SRET(p);
 }
 
-void switchto(struct proc *p) { 
+void switchto(struct proc *p) {
   struct proc *oldproc = myproc();
   currentproc = p;
   p->state = RUNNING;
-  if(oldproc != currentproc) {
+  if (oldproc != currentproc) {
     ctxswitch(&oldproc->kcontext, &p->kcontext);
   }
   retmyproc();
 }
 
-void scheduler() { 
+void scheduler() {
   static int last_pid = -1; // 记录上次调度的进程ID
   int start_pid;
-  
+
   // 从上次调度的下一个进程开始查找
   if (last_pid == -1) {
-    start_pid = 0;  // 第一次调度时从0开始
+    start_pid = 0; // 第一次调度时从0开始
   } else {
-    start_pid = (last_pid + 1) % MAX_PROC;  // 下一个进程ID
+    start_pid = (last_pid + 1) % MAX_PROC; // 下一个进程ID
   }
-  
+
   int pid = start_pid;
   do {
     if (proc[pid].state == READY || proc[pid].state == RUNNING) {
-      last_pid = pid;  // 更新last_pid为当前调度的进程
+      last_pid = pid; // 更新last_pid为当前调度的进程
       LOG_DEBUG("Switching to process %d", pid);
       switchto(&proc[pid]);
       return;
     }
-    pid = (pid + 1) % MAX_PROC;  // 循环查找下一个进程
-  } while (pid != start_pid);  // 直到搜索了一整圈
-  
+    pid = (pid + 1) % MAX_PROC; // 循环查找下一个进程
+  } while (pid != start_pid); // 直到搜索了一整圈
+
   panic("No process to schedule");
 }
 
-struct proc* myproc(){
+struct proc *myproc() {
   if (currentproc == NULL) {
     panic("currentproc is NULL");
   }

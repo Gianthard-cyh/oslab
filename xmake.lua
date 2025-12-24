@@ -66,19 +66,29 @@ target("applist.S")
         table.insert(asm, string.format("    .quad %d", #bins))
         for i = 1, #bins do
             table.insert(asm, string.format("    .quad app_%d_start", i - 1))
-						table.insert(asm, string.format("    .quad app_%d_end", i - 1))
+            table.insert(asm, string.format("    .quad app_%d_end", i - 1))
+            table.insert(asm, string.format("    .quad app_%d_name", i - 1))
         end
 
         for i, bin in ipairs(bins) do
             local base = string.format("app_%d", i - 1)
             local rel_path = path.relative(bin, os.projectdir())
+            local name = path.basename(bin)
+            -- Remove .o extension if present (though basename usually keeps it if it's not the last part, but here bin is .o file)
+            -- The bin is "filename.o". path.basename("path/to/filename.o") -> "filename.o"
+            -- We probably want just "filename".
+            name = name:gsub("%.o$", "")
+
             table.insert(asm, "")
             table.insert(asm, ".section .data")
             table.insert(asm, string.format(".global %s_start", base))
             table.insert(asm, string.format(".global %s_end", base))
+            table.insert(asm, string.format(".global %s_name", base))
             table.insert(asm, string.format("%s_start:", base))
             table.insert(asm, string.format('    .incbin "%s"', rel_path))
             table.insert(asm, string.format("%s_end:", base))
+            table.insert(asm, string.format("%s_name:", base))
+            table.insert(asm, string.format('    .string "%s"', name))
         end
 
         io.writefile(output_file, table.concat(asm, "\n"))
