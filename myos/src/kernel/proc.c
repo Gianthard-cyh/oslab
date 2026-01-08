@@ -2,6 +2,7 @@
 #include "common/defs.h"
 #include "common/string.h"
 #include "kernel/apps.h"
+#include "kernel/ramfs.h"
 #include "kernel/elf.h"
 #include "kernel/kalloc.h"
 #include "kernel/printf.h"
@@ -29,7 +30,7 @@ static uint8_t userstack[4096];
 
 __attribute__((section(".text.proczero"))) void proczero() {
   SYSCALL3(SC_WRITE, 0, (uint64_t)0x2000, 10);
-  SYSCALL3(SC_EXEC, 0, 0, 0);
+  SYSCALL3(SC_EXEC, (uint64_t)0x2010, 0, 0);
   SYSCALL3(SC_EXIT, 0, 0, 0);
 }
 
@@ -58,22 +59,22 @@ void mapkstacks() {
   __asm__ volatile("sfence.vma");
 }
 
-int exec(int app_id) {
-  if (app_id < 0 || app_id >= app_meta_.num) {
-    printf("Invalid app ID: %d\n", app_id);
+int exec(const char *name) {
+  const ramfs_file_t *file = ramfs_open(name);
+  if (!file) {
+    printf("exec: app %s not found\n", name);
     return -1;
   }
 
-  app_info_t *app = &app_meta_.apps[app_id];
-  printf("Executing app %d: start: %p, end: %p\n", app_id, app->start,
-         app->end);
+  printf("Executing app %s: start: %p, size: %ld\n", name, file->start,
+         file->size);
   struct proc *p = allocproc();
   if (!p) {
     panic("Failed to allocate process");
     return -1;
   }
 
-  uint64_t app_size = app_meta_.apps[app_id].end - app_meta_.apps[app_id].start;
+  uint64_t app_size = file->size;
   uint64_t app_pages = PGROUNDUP(app_size) / PGSIZE;
   uint64_t app_end = USERBASE + app_size;
   uint64_t app_stack = PGROUNDUP(app_end) + PGSIZE;
@@ -105,7 +106,7 @@ int exec(int app_id) {
   memset(p->upgtbl, 0, PGSIZE);
   memset(p->ustack, 0, PGSIZE);
 
-  load_elf(app_meta_.apps[app_id].start, p->upgtbl);
+  load_elf(file->start, p->upgtbl);
 
   vmmap(p->upgtbl, app_stack, (uint64_t)p->ustack, PGSIZE,
         PTE_R | PTE_W | PTE_U);
@@ -169,7 +170,9 @@ void procinit() {
   memset(initproc->ustack, 0, PGSIZE);
 
   char hellostr[] = "helloproc0";
+  char app_name[] = "01_init";
   memcpy((void *)initproc->ustack, hellostr, sizeof(hellostr));
+  memcpy((void *)initproc->ustack + 16, app_name, sizeof(app_name));
 
   vmmap(initproc->upgtbl, 0x1000, (uint64_t)proczero, PGSIZE,
         PTE_R | PTE_X | PTE_U);
@@ -228,3 +231,4 @@ struct proc *myproc() {
   }
   return currentproc;
 }
+// force rebuild

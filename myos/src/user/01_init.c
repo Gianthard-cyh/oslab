@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <stddef.h>
 #include "user/syslib.h"
 #define MAX_APPS 2
 
@@ -17,8 +18,14 @@
 
 void _start() {
   // start all apps one by one
-  for (int i = 1; i <= MAX_APPS; i++) {
-    SYSCALL3(SC_EXEC, i, 0, 0);
+  const char *apps[] = {
+      "02_hello_yield",
+      "03_hello_timer",
+      NULL
+  };
+
+  for (int i = 0; apps[i] != NULL; i++) {
+    SYSCALL3(SC_EXEC, (uint64_t)apps[i], 0, 0);
     SYSCALL3(SC_WAIT, -1, 0, 0);
   }
 

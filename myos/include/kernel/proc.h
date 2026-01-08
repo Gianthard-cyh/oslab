@@ -60,9 +60,9 @@ struct proc* myproc();
 
 int copyout(pagetable_t pagetable, char *dst, uint64_t srcva, uint64_t len);
 int copyin(pagetable_t pagetable, char *dst, uint64_t srcva, uint64_t len);
-void copyinstr(pagetable_t pagetable, char *dst, uint64_t srcva, uint64_t max);
+int copyinstr(pagetable_t pagetable, char *dst, uint64_t srcva, uint64_t max);
 
-int exec(int app_id);
+int exec(const char *name);
 void ctxswitch(struct kcontext *oldctx, struct kcontext *newctx);
 void retmyproc();
 

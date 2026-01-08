@@ -20,7 +20,8 @@ void _start() {
   int pid;
   pid = SYSCALL3(SC_GETPID, 0, 0, 0);
   if(pid < 3){
-    SYSCALL3(SC_EXEC, 1, 0, 0);
+    char app_name[] = "02_hello_yield";
+    SYSCALL3(SC_EXEC, (uint64_t)app_name, 0, 0);
   }
   for(int i = 0; i < 20; i++){
     for(int j = 0; j < 10000000; j++);

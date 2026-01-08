@@ -60,9 +60,14 @@ long sys_write(int fd, const void *buf, long len) {
 // }
 
 // sys_exec implementation for applist
-long sys_exec(const int app_id, char *const argv[]) {
-  printf(COLOR_YELLOW "[sctrace][pid:%d][sys_exec] app_id = %d\n" COLOR_RESET, myproc()->pid, app_id);
-  int new_pid = exec(app_id);
+long sys_exec(const char *path, char *const argv[]) {
+  char kpath[128];
+  if (copyinstr(myproc()->upgtbl, kpath, (uint64_t)path, 128) < 0) {
+    return -1;
+  }
+  printf(COLOR_YELLOW "[sctrace][pid:%d][sys_exec] path = %s\n" COLOR_RESET,
+         myproc()->pid, kpath);
+  int new_pid = exec(kpath);
   return new_pid;
 }
 
@@ -133,8 +138,8 @@ void syscall_handler(struct trapframe *tf) {
     tf->a0 = sys_write((int)tf->a0, (const void *)tf->a1, tf->a2);
     break;
   case SC_EXEC:
-    // tf->a0 = sys_exec((const char *)tf->a0, (char *const *)tf->a1);
-    tf->a0 = sys_exec((int)tf->a0, (char *const *)tf->a1);
+    tf->a0 = sys_exec((const char *)tf->a0, (char *const *)tf->a1);
+    // tf->a0 = sys_exec((int)tf->a0, (char *const *)tf->a1);
     break;
   case SC_YIELD:
     tf->a0 = sys_yield();

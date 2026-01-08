@@ -20,7 +20,8 @@ void _start() {
   int pid;
   pid = SYSCALL3(SC_GETPID, 0, 0, 0);
   if(pid < 5){
-    SYSCALL3(SC_EXEC, 2, 0, 0);
+    char app_name[] = "03_hello_timer";
+    SYSCALL3(SC_EXEC, (uint64_t)app_name, 0, 0);
   }
   for(int i = 0; i < 200; i++){
     for(int j = 0; j < 1000; j++);
