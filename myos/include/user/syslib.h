@@ -4,6 +4,11 @@
  *  Header file for the System Library.
  */
 
+#ifndef USER_SYSLIB_H
+#define USER_SYSLIB_H
+
+#include <stdint.h>
+
 /*
  *   Definitions
  */
@@ -22,5 +27,17 @@ enum SysCall {
   SC_COUNT
 };
 
-// int syscall(const int call_num);
-// int puts(const char *str);
+int syscall(int n, uint64_t a0, uint64_t a1, uint64_t a2);
+
+void exit(int code);
+int open(const char *path, int flags);
+int close(int fd);
+int read(int fd, void *buf, int len);
+int write(int fd, const void *buf, int len);
+int exec(const char *path, char *const argv[]);
+int yield();
+int fork();
+int wait(int pid);
+int getpid();
+
+#endif // USER_SYSLIB_H

@@ -37,15 +37,18 @@ end
 local app_targets = {}
 for _, filepath in ipairs(os.files("myos/src/user/**.c")) do
     local filename = path.basename(filepath)
-		table.insert(app_targets, filename)
+    if filename ~= "syslib" then
+        table.insert(app_targets, filename)
 
-    target(filename)
-				base()
-				add_includedirs("myos/include")
-        add_files(filepath)
-				add_ldflags("-T myos/src/user/linker.ld", { force = true })
-        set_filename(filename .. ".o")
-        set_targetdir("myos/build/user")
+        target(filename)
+            base()
+            add_includedirs("myos/include")
+            add_files(filepath)
+            add_files("myos/src/user/syslib.c")
+            add_ldflags("-T myos/src/user/linker.ld", { force = true })
+            set_filename(filename .. ".o")
+            set_targetdir("myos/build/user")
+    end
 end
 
 target("applist.S")
